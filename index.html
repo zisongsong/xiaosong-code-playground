@@ -150,7 +150,7 @@ body.cinema{overflow:hidden}
 <main>
 <header><button class="brand" aria-label="Song’s Code Playground 首页"><svg id="brandmark" viewBox="0 0 60 60" aria-hidden="true"></svg>Song’s Code Playground</button>
 <nav><button id="gridbtn" aria-label="返回作品首页"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>全部作品</span></button><button role="switch" aria-checked="false" id="autoplay" title="开启后从当前作品连续播放，互动时自动停止连播"><i></i>连续放映</button><button id="expand" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>全屏</span></button></nav></header>
-<section id="shelf"><div id="collection"><h2><em>Vibe Coding</em>作品展</h2><button class="pill" id="all"><svg><use href="#triangle"/></svg>全部放映<small>02:13</small></button></div><div id="posters"></div></section><section class="stage">
+<section id="shelf"><div id="collection"><h2><em>Vibe Coding</em>作品展</h2><button class="pill" id="all"><svg><use href="#triangle"/></svg>全部放映<small>02:37</small></button></div><div id="posters"></div></section><section class="stage">
 <div class="intro">
 <div class="eyebrow"><span id="tag"></span></div>
 <h1 aria-live="polite"></h1>
@@ -181,7 +181,7 @@ body.cinema{overflow:hidden}
 const works=[
  ['75岁的我，','你咋了？','三维表情实验','','00:43','https://zisongsong.github.io/xiaosong-expression-studio/','face.html','拖动脸上的白点调整表情，切换到眼神或头部试试。','230,181,105'],
  ['下雨啦，','祢豆子！','Live2D 角色互动','','00:45','https://zisongsong.github.io/nezuko-rain-live2d/','rain/index.html','点嘴巴接雨，摸摸头，左右拖动切换角度。','104,182,148'],
- ['小松的','年度甜品店','互动年鉴','把 2026 年的 50 篇记录做成七款甜品。从一月读起，或是挑一款尝尝。','00:26','','','','232,139,166'],
+ ['小松的','年度甜品店','互动年鉴','把 2026 年的 50 篇记录做成七款甜品。从一月读起，或是挑一款尝尝。','00:49','','','','232,139,166'],
  ['成都','一弧之间','城市短片','从一只盖碗出发，沿着同一道弧线，穿过茶山、火锅和锦江的夜色。','00:20','','','','239,156,91']
 ];
 const el=s=>document.querySelector(s),on=(s,f)=>el(s).onclick=f;
@@ -232,7 +232,7 @@ function select(i,keep=false){
  el('#position b').textContent=pad(n);document.querySelectorAll('#marks i').forEach((k,j)=>k.className=j===i?'on':j<i?'done':'');
  el('#failure').hidden=true;playText.textContent=i===3?'播放短片':'播放演示';el('#start').hidden=false;el('#still').hidden=false;
  teaser.hidden=false;teaser.pause();teaser.poster=el('#still').src='media/cover'+n+'.jpg';teaser.src='media/loop'+n+'.mp4';
- el('#direct').href='media/work'+n+'.mp4';el('#screen').style.aspectRatio=[1.444,1.6,1.778,1.778][i];
+ el('#direct').href='media/work'+n+'.mp4'+(n===3&&location.protocol!=='file:'?'?v=interact49':'');el('#screen').style.aspectRatio=[1.444,1.6,1.778,1.778][i];
  if(keep)return;preview();const stage=el('.stage');stage.classList.remove('enter');void stage.offsetWidth;stage.classList.add('enter');
 }
 function run(){
