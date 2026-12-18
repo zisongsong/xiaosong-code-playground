@@ -175,7 +175,7 @@ body.cinema{overflow:hidden}
 <div class="side"><button id="prev"><svg><use href="#arrow"/></svg>上一件</button><button id="next"><span>下一件</span><svg><use href="#arrow"/></svg></button></div>
 <div id="by">4 件作品</div></footer>
 </main>
-<section id="arena" hidden><div class="top"><button id="back"><svg style="transform:rotate(180deg)"><use href="#arrow"/></svg>返回演示</button><span id="tip"></span><a target="_blank" rel="noopener" id="outside">单独打开 ↗</a></div><div id="loadNote">正在打开互动页…</div></section>
+<section id="arena" hidden><div class="top"><button id="back"><svg style="transform:rotate(180deg)"><use href="#arrow"/></svg>返回演示</button><span id="tip"></span><a target="_blank" rel="noopener" id="outside">单独打开 ↗</a></div><div id="loadNote" role="status">正在打开互动页…</div></section>
 <script>
 'use strict';
 const works=[
@@ -248,11 +248,85 @@ on('#retry',()=>{select(pos);run()});on('#play',toggle);on('#start',run);
 on('#autoplay',()=>{setAuto(!auto);if(auto){if(movie.paused)run();else enterFilm()}});
 function step(dir){if(pos+dir<0||!arena.hidden)return;if(pos+dir>3){gallery();return}select(pos+dir);if(auto)run()}
 on('#prev',()=>step(-1));on('#next',()=>step(1));
-on('#try',()=>{
- returnToHall();teaser.pause();arena.hidden=false;el('main').inert=true;el('#loadNote').hidden=false;
- const w=works[pos],frame=document.createElement('iframe');frame.title=w[0]+w[1];frame.allow='fullscreen';frame.src=location.protocol==='file:'?w[6]:w[5];el('#outside').href=frame.src;el('#tip').textContent=w[7];frame.onload=()=>{el('#loadNote').hidden=true};arena.append(frame);el('#back').focus();
+// Download only the active exhibit. Parsing, WebGL and audio start on "亲手玩".
+const editions=[["play/face.html?v=640fe74bb1",2654201],["play/rain.html?v=90c9116eba",3949344]];
+const cache=new Map();
+let visit=0;
+const canPrepare=location.protocol!=='file:'&&window.fetch&&window.AbortController&&URL.createObjectURL;
+
+const loadNote=el('#loadNote');
+function prepare(i,now=false){
+ const cached=cache.get(i);
+ if(cached)return cached;
+ const state={percent:0},control=new AbortController();
+ let timer;
+ const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>control.abort(),18000)};
+ const [path,total]=editions[i];
+ cache.set(i,state);
+ state.done=(async()=>{
+  reset();
+  try{
+   const response=await fetch(path,{priority:now?'high':'low',signal:control.signal});
+   if(!response.ok)throw Error(response.status);
+   const blocks=[];
+   if(response.body?.getReader){
+    const stream=response.body.getReader();let count=0;
+    while(true){
+     const {done,value}=await stream.read();
+     if(done)break;
+     reset();blocks.push(value);count+=value.byteLength;
+     state.percent=Math.min(99,Math.floor(100*count/total));
+     if(state.update)state.update();
+    }
+   }else blocks.push(await response.arrayBuffer());
+   const payload=new Blob(blocks,{type:'text/html;charset=utf-8'});
+   if(payload.size!==total)throw Error('Unexpected file length');
+   return URL.createObjectURL(payload);
+  }catch{
+   cache.delete(i);return null;
+  }finally{clearTimeout(timer)}
+ })();
+ return state;
+}
+function warm(){
+ if(!canPrepare||pos>1||!opened||!arena.hidden||cache.has(pos)||navigator.connection?.saveData)return;
+ if(!movie.ended){
+  if(movie.paused||movie.currentTime<1)return;
+  const b=movie.buffered;
+  if(!b.length||b.end(b.length-1)-movie.currentTime<4)return;
+ }
+ prepare(pos);
+}
+movie.addEventListener('timeupdate',warm);
+movie.addEventListener('ended',warm);
+on('#try',async()=>{
+ const token=++visit,i=pos,w=works[i];
+ returnToHall();teaser.pause();arena.hidden=false;el('main').inert=true;
+ loadNote.hidden=false;loadNote.textContent='正在打开互动页…';
+ const frame=document.createElement('iframe');frame.title=w[0]+w[1];frame.allow='fullscreen';
+ el('#outside').href=off?w[6]:w[5];el('#tip').textContent=w[7];el('#back').focus();
+ let src=off?w[6]:w[5];
+ if(canPrepare){
+  const data=prepare(i,true);
+  const update=data.update=()=>{if(visit===token)loadNote.textContent='正在载入作品　'+data.percent+'%'};
+  update();const url=await data.done;
+  if(data.update===update)data.update=null;
+  if(visit!==token)return;
+  if(url)src=url;
+  loadNote.textContent=url?'正在打开互动页…':'正在打开原站…';
+ }
+ frame.onload=()=>{
+  if(visit!==token)return;
+  if(frame.src.startsWith('blob:')){
+   try{if(!frame.contentDocument?.querySelector('canvas'))throw Error()}
+   catch{frame.src=w[5];return}
+  }
+  loadNote.hidden=true;
+ };
+ frame.onerror=()=>{if(visit===token&&frame.src.startsWith('blob:'))frame.src=w[5]};
+ frame.src=src;arena.append(frame)
 });
-function back(){arena.querySelector('iframe')?.remove();arena.hidden=true;el('main').inert=false;el('#try').focus({preventScroll:true});preview()}
+function back(){visit++;arena.querySelector('iframe')?.remove();arena.hidden=true;el('main').inert=false;el('#try').focus({preventScroll:true});preview()}
 on('#back',back);
 if(!document.documentElement.requestFullscreen)el('#expand').hidden=true;
 on('#expand',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{el('#expand').hidden=true}});
